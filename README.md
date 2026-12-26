@@ -9,3 +9,5 @@ Plot listings and dealer management built with vanilla JavaScript, Vite, and Sup
 3. Start the dev server with `npm run dev`, then open the URL Vite prints (usually `http://localhost:5173`).
 
 The public listings page is `/`; the management page is `/master.html`. Build both pages with `npm run build`.
+
+To verify the Supabase read connection during local development, open `/connection-check.html`. This check page is not included in the production build.

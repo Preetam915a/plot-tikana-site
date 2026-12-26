@@ -1,0 +1,30 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Supabase connection check</title>
+<link rel="stylesheet" href="style.css">
+<main>
+  <h1>Supabase connection check</h1>
+  <p id="status">Checking the connection…</p>
+  <ul id="rows"></ul>
+</main>
+<script type="module">
+import { db } from './config.js';
+
+const status = document.getElementById('status');
+const rows = document.getElementById('rows');
+const { data, error } = await db.from('todos').select('title').limit(5);
+
+if (error) {
+  status.textContent = `Could not read todos: ${error.message}`;
+} else if (!data.length) {
+  status.textContent = 'Connected, but the todos table has no rows.';
+} else {
+  status.textContent = 'Connected. Read these rows from Supabase:';
+  rows.replaceChildren(...data.map(({ title }) => {
+    const item = document.createElement('li');
+    item.textContent = title;
+    return item;
+  }));
+}
+</script>
