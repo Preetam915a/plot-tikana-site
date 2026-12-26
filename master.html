@@ -1,0 +1,68 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Plot Tikana</title><link rel="stylesheet" href="style.css">
+<header><h1 id="name">Plot Tikana</h1><div id="tag"></div></header>
+<main>
+<p id="msg"></p>
+<section id="login">
+  <button id="google">Continue with Google</button>
+  <form id="pw"><input name="email" type="email" placeholder="Email" required><input name="password" type="password" placeholder="Password (8+ characters)" minlength="8" required>
+  <button value="in">Log in</button> <button value="up">Create account</button></form>
+</section>
+<div id="panel" hidden>
+  <button id="out">Log out</button>
+  <section class="host" hidden><h2>Site settings</h2><form id="set">
+    <input name="site_name" placeholder="Site name" required><input name="tagline" placeholder="Tagline"><input name="phone" placeholder="Contact number">
+    <label>Main colour<input name="color" type="color"></label><button>Save settings</button></form></section>
+  <section class="host" hidden><h2>Dealers</h2><form id="add"><input name="email" type="email" placeholder="Dealer’s email" required><button>Add dealer</button></form><div id="dealers"></div></section>
+  <section><h2>Add or edit a plot</h2><form id="plot">
+    <input name="title" placeholder="Title" required><input name="location" placeholder="Location" required><input name="size" placeholder="Size, e.g. 100 gaj" required>
+    <input name="price" type="number" step="any" min="0" placeholder="Price in lakh" required>
+    <select name="status"><option>Available</option><option>Booked</option><option>Sold</option></select>
+    <label>Photo<input name="file" type="file" accept="image/*"></label>
+    <input name="seller" placeholder="Seller name and phone (private)">
+    <button>Save plot</button> <button type="reset">Clear</button></form></section>
+  <div id="list" class="grid"></div>
+</div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script><script src="config.js"></script>
+<script>
+let me, host=false, edit=null;
+const say=t=>$('msg').textContent=t, data=f=>Object.fromEntries(new FormData(f));
+const check=r=>{if(r.error){say(r.error.message);throw r.error}return r.data};
+$('google').onclick=async()=>check(await db.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.href.split('#')[0]}}));
+$('pw').onsubmit=async e=>{e.preventDefault();const c=data(e.target);
+  if(e.submitter.value==='up'){check(await db.auth.signUp({...c,options:{emailRedirectTo:location.href}}));say('Check your email to confirm, then log in.')}
+  else{check(await db.auth.signInWithPassword(c));location.reload()}};
+$('out').onclick=async()=>{await db.auth.signOut();location.reload()};
+async function load(){
+  let q=db.from('plots').select('*,plot_private(seller)').order('id',{ascending:false});
+  if(!host)q=q.eq('owner',me);
+  $('list').replaceChildren(...check(await q).map(p=>{
+    const a=card(p), priv=[].concat(p.plot_private||[])[0]?.seller||'', b=el('button','Edit'), d=el('button','Delete');
+    a.append(el('p','Seller: '+priv+' | Added by '+p.owner),b,d);
+    b.onclick=()=>{edit=p;const f=$('plot');for(const k of ['title','location','size','price','status'])f[k].value=p[k];f.seller.value=priv;f.scrollIntoView()};
+    d.onclick=async()=>{if(!confirm('Delete this plot?'))return;check(await db.from('plots').delete().eq('id',p.id));load()};
+    return a}));
+}
+async function dealers(){
+  $('dealers').replaceChildren(...check(await db.from('staff').select().eq('role','dealer')).map(s=>{
+    const row=el('p',s.email+' '),b=el('button','Remove');
+    b.onclick=async()=>{check(await db.from('staff').delete().eq('email',s.email));dealers()};row.append(b);return row}));
+}
+$('plot').onreset=()=>edit=null;
+$('plot').onsubmit=async e=>{e.preventDefault();const f=e.target,{file,seller,...p}=data(f);say('Saving…');
+  if(file.size){const path=crypto.randomUUID();check(await db.storage.from('photos').upload(path,file));p.photo=db.storage.from('photos').getPublicUrl(path).data.publicUrl}
+  const row=check(edit?await db.from('plots').update(p).eq('id',edit.id).select().single():await db.from('plots').insert(p).select().single());
+  check(await db.from('plot_private').upsert({plot_id:row.id,seller}));f.reset();say('Saved');load()};
+$('set').onsubmit=async e=>{e.preventDefault();check(await db.from('settings').update(data(e.target)).eq('id',1));await brand();say('Settings saved')};
+$('add').onsubmit=async e=>{e.preventDefault();check(await db.from('staff').insert({email:data(e.target).email.toLowerCase()}));e.target.reset();dealers()};
+(async()=>{
+  const s=await brand(), {data:{session}}=await db.auth.getSession();
+  if(!session)return;
+  $('login').hidden=true;me=session.user.email;
+  const role=check(await db.rpc('my_role'));
+  if(!role){say(me+' is not approved yet. Ask the host to add you.');$('panel').hidden=false;document.querySelectorAll('#panel>:not(#out)').forEach(x=>x.hidden=true);return}
+  host=role==='host';$('panel').hidden=false;
+  if(host){document.querySelectorAll('.host').forEach(x=>x.hidden=false);for(const k of ['site_name','tagline','phone','color'])$('set')[k].value=s[k]||'';dealers()}
+  load();
+})();
+</script>

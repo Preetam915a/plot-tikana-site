@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Plot Tikana</title><link rel="stylesheet" href="style.css">
+<header><h1 id="name">Plot Tikana</h1><div id="tag"></div></header>
+<main><p id="phone"></p><input id="q" placeholder="Search area or title"><p id="msg">Loading plots…</p><div id="list" class="grid"></div></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script><script src="config.js"></script>
+<script>
+(async()=>{
+  const s=await brand(); if(s.phone)$('phone').textContent='Call to visit a plot: '+s.phone;
+  const {data,error}=await db.from('plots').select().order('id',{ascending:false});
+  if(error){$('msg').textContent='Plots did not load: '+error.message;return}
+  const draw=()=>{const r=data.filter(p=>(p.title+' '+p.location).toLowerCase().includes($('q').value.toLowerCase()));
+    $('list').replaceChildren(...r.map(card));$('msg').textContent=r.length?'':'No plots found.'};
+  $('q').oninput=draw;draw();
+})();
+</script>
