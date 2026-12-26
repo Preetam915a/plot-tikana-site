@@ -1,0 +1,29 @@
+{
+  "name": "plot-tikana-site",
+  "version": "1.0.0",
+  "description": "Plot Tikana site",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Preetam915a/plot-tikana-site.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/Preetam915a/plot-tikana-site/issues"
+  },
+  "homepage": "https://github.com/Preetam915a/plot-tikana-site#readme",
+  "devDependencies": {
+    "supabase": "^3.8.0",
+    "vite": "^8.4.6"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.121.0"
+  }
+}

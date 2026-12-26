@@ -23,8 +23,9 @@
   <div id="list" class="grid"></div>
 </div>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script><script src="config.js"></script>
-<script>
+<script type="module">
+import { db, $, brand, card, el } from './config.js';
+
 let me, host=false, edit=null;
 const say=t=>$('msg').textContent=t, data=f=>Object.fromEntries(new FormData(f));
 const check=r=>{if(r.error){say(r.error.message);throw r.error}return r.data};
